@@ -18013,18 +18013,14 @@ var POWODY=[
    pomoc:function(){return {t:NIE_MUSISZ+'Zadzwoń albo napisz, a zmienimy produkty w tym zamówieniu.',kontakt:true};}},
  {id:'dostawa',t:'Chcę zmienić adres lub sposób dostawy',tSalon:'Chcę zmienić salon odbioru lub sposób dostawy',verto:'# Klient zrezygnował z zakupu',
    pomoc:function(s){return {t:NIE_MUSISZ+'Zadzwoń albo napisz, a zmienimy '+(s.salon?'salon odbioru lub sposób dostawy':'adres lub sposób dostawy')+' w tym zamówieniu.',kontakt:true};}},
- {id:'forma',t:'Chcę zapłacić w inny sposób',verto:'# Klient zmienił formę rozliczenia transakcji',
+ {id:'forma',t:'Chcę zapłacić w inny sposób',tNieoplacone:'Płatność się nie udała albo chcę zapłacić w inny sposób',verto:'# Klient zmienił formę rozliczenia transakcji',
    pomoc:function(s){
     if(s.platnosc==='online'&&!s.oplacone)return {t:NIE_MUSISZ+'Inną metodę płatności online wybierzesz po kliknięciu „Ponów płatność”. Jeśli wolisz raty, leasing albo przelew tradycyjny, zadzwoń albo napisz, a zmienimy formę płatności.',plat:true,kontakt:true};
     return {t:NIE_MUSISZ+'Zadzwoń albo napisz, a zmienimy formę płatności w tym zamówieniu.',kontakt:true};}},
- {id:'platnosc',t:'Nie udała się płatność online',verto:'# Błąd płatności - Zdublowane / połączone z innym zamówieniem',tylkoOnlineNieoplacone:true,
-   pomoc:function(){return {t:NIE_MUSISZ+'Możesz zapłacić jeszcze raz, także inną metodą.',plat:true};}},
  {id:'termin',t:'Za długi czas oczekiwania na zamówienie',verto:'# Zbyt długi termin realizacji',
-   pomoc:function(){return {t:'Zadzwoń albo napisz. Sprawdzimy, czy da się przyspieszyć realizację, albo zaproponujemy podobny produkt dostępny od ręki.',kontakt:true};}},
- {id:'cena',t:'W innym sklepie jest taniej',verto:'# Lepsza cena / dostępność w innym sklepie',pole:{id:'an-gdzie',et:'W jakim sklepie i za ile? (opcjonalnie)'},
-   pomoc:function(){return {t:'Zadzwoń albo napisz. Sprawdzimy, czy możemy zaproponować lepszą cenę.',kontakt:true};}},
- {id:'dubel',t:'Zamówienie złożone przez pomyłkę lub dwa razy',verto:'# Zdublowane / połączone z innym zamówieniem'},
- {id:'rozmysl',t:'Produkt nie jest mi już potrzebny',verto:'# Klient zrezygnował z zakupu'},
+   pomoc:function(){return {t:'Napisz do nas, zaproponujemy podobny produkt dostępny od ręki.',kontakt:true};}},
+ {id:'cena',t:'W innym sklepie jest taniej',verto:'# Lepsza cena / dostępność w innym sklepie',pole:{id:'an-gdzie',et:'W jakim sklepie i za ile? (opcjonalnie)'}},
+ {id:'rozmysl',t:'Zamówienie złożone przez pomyłkę albo już niepotrzebne',verto:'# Klient zrezygnował z zakupu'},
  {id:'inny',t:'Inny powód',verto:'# Klient zrezygnował z zakupu'}
 ];
 var BEZ={id:'brak',t:'nie podano',verto:'- Klient nie chciał podać powodu anulowania'};
@@ -18036,7 +18032,7 @@ var SYT={
  salon:{krok:0,mozna:true,oplacone:false,platnosc:'salon',salon:true},
  wyscig:{krok:1,mozna:true,oplacone:true,platnosc:'online',wyscig:true},
  kurier:{krok:1,mozna:false,oplacone:true,platnosc:'online',
-   why:'Tego zamówienia nie można już anulować, bo jest spakowane i czeka na kuriera. Jeśli nie chcesz go przyjąć, <a href="#" data-kontakt>napisz do nas</a> i podaj numer zamówienia. Po odebraniu paczki możesz też zwrócić produkty w ciągu 14 dni.'},
+   why:'Tego zamówienia nie można już anulować, bo jest spakowane i czeka na kuriera. Nie odbieraj paczki. Wróci do nas, a my anulujemy zamówienie.'},
  wyslane:{krok:2,mozna:false,oplacone:true,platnosc:'online',
    why:'Tego zamówienia nie można już anulować, bo jest w drodze. Po odebraniu paczki możesz zwrócić produkty w ciągu 14 dni. Wybierz wtedy „Zwrot”.'},
  raty:{krok:0,mozna:false,oplacone:false,platnosc:'raty',
@@ -18149,7 +18145,7 @@ function otworz(){
  var fs=$('an-reasons');fs.innerHTML='<legend class="an-sr">Powód anulowania</legend>';
  POWODY.forEach(function(p){
   if(p.tylkoOnlineNieoplacone&&(s.oplacone||s.platnosc!=='online'))return;
-  var t=(s.salon&&p.tSalon)?p.tSalon:p.t;
+  var t=(s.salon&&p.tSalon)?p.tSalon:(p.tNieoplacone&&s.platnosc==='online'&&!s.oplacone)?p.tNieoplacone:p.t;
   var d=document.createElement('div');d.className='an-tile';
   d.innerHTML='<span class="cyf-form-check form-check form-check--secondary an-tile-check"><input class="form-check-input" type="radio" name="powod" id="pw-'+p.id+'" value="'+p.id+'"></span><span class="an-tile-body"><label class="an-tile-t" for="pw-'+p.id+'">'+t+'</label><span class="an-r-extra" id="ex-'+p.id+'"></span></span>';
   fs.appendChild(d);
@@ -18258,6 +18254,7 @@ $('an-od-nowa').addEventListener('click',function(){ustaw($('an-sytuacja').value
 
 var start=(location.hash||'').slice(1);if(SYT[start]){$('an-sytuacja').value=start;}
 ustaw($('an-sytuacja').value);
+if(/zrzut/.test(location.search)){document.querySelector('.an-proto-bar').style.display='none';var pn=$('an-panel');pn.style.transition='none';otworz();var r=$('pw-forma');r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}
 })();
 
 </script>
